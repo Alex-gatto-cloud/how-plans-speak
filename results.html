@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · How plans speak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm field instrument, a rating sheet from the planning office
+   IDEA: a printed rating sheet with a triangular grid; you pin pictures onto it, one document at a time
+   PICTURE: the triangle itself, large, with 66 grid nodes that catch the dragged picture
+   COLOUR and TYPE: paper white, ink; teal research group, grey AI, red for gaps; IBM Plex Sans + Serif
+   LAYOUT: one column for rating; a wider private results desk */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f6f1,#121514);--paper:light-dark(#ffffff,#1b1f1e);--ink:light-dark(#14201e,#e9ece8);
+--sub:light-dark(#55605d,#a9b3af);--line:light-dark(#d9dcd5,#323a38);--node:light-dark(#b9beb6,#4a5452);
+--us:light-dark(#0f7c78,#3cc0b8);--ai:light-dark(#7d847f,#9aa29d);--hot:light-dark(#d84a2c,#f07a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.wrap.wide{max-width:1180px}
+h1{font:500 clamp(30px,6vw,44px)/1.05 "IBM Plex Serif",Georgia,serif;margin:6px 0 10px;text-wrap:balance}
+h2{font:500 22px/1.2 "IBM Plex Serif",Georgia,serif;margin:24px 0 8px}
+p{margin:0 0 12px}.sub{color:var(--sub);font-size:15px}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--us);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.corners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 10px}
+.corner{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.45}
+.corner h3{margin:0 0 2px;font:600 17px/1.2 "IBM Plex Sans",sans-serif}
+.corner .verb{color:var(--sub);margin:0 0 8px;font-size:14px}
+.corner p{margin:0 0 6px}
+@media(max-width:620px){.corners{grid-template-columns:1fr}}
+.docs{display:grid;gap:8px;margin:8px 0 14px}
+.doc{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:10px 12px}
+.doc .cv{width:64px;height:48px;border-radius:8px;background:var(--bg) center/cover}
+.doc b{display:block;font-weight:600}.doc small{color:var(--sub);font-size:14px}
+.doc .st{font-size:13px;color:var(--sub);white-space:nowrap}.doc .st.ok{color:var(--us);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+.legend div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.35}
+.legend b{display:block;font-size:14px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:8px 0 10px}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--paper) center/cover;touch-action:none;cursor:grab;padding:0;min-height:0}
+.th.done{border-color:var(--us)}.th.done::after{content:"✓";position:absolute;right:3px;top:2px;width:20px;height:20px;border-radius:50%;background:var(--us);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.th.sel{outline:3px solid var(--hot);outline-offset:1px}
+.th span{position:absolute;left:3px;bottom:3px;font-size:12px;font-weight:600;background:var(--paper);color:var(--ink);border-radius:6px;padding:0 5px}
+.zoom{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 12px}
+.zoom img{display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:8px;touch-action:none;cursor:grab;background:var(--bg)}
+.fig{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px}
+.fig svg{display:block;width:100%;height:auto;touch-action:none}
+.hint{font-weight:600;color:var(--hot);margin:0 0 6px}
+.ask{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.ask button.on{background:var(--ink);color:var(--bg)}
+.ghost{position:fixed;left:0;top:0;width:64px;height:64px;border-radius:12px;background:center/cover;pointer-events:none;z-index:9;border:3px solid var(--hot);transition:width .18s,height .18s,border-radius .18s;transform:translate(-50%,-50%)}
+.ghost.dot{width:34px;height:34px;border-radius:50%}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.desk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.desk{grid-template-columns:1fr}}
+.mult{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mult .fig{padding:4px}.mult h3{margin:4px 6px 0;font-size:14px;font-weight:600}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.k{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.k small{display:block;color:var(--sub);font-size:13px}.k strong{font:500 26px/1.2 "IBM Plex Serif",serif;font-variant-numeric:tabular-nums}
+.k.hot strong{color:var(--hot)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:8px 0}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#typeTabs button{min-height:36px;padding:4px 12px;font-size:14px}
+#docTabs button.on,#typeTabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rThumbs{grid-template-columns:repeat(auto-fill,minmax(56px,80px))}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--paper)}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;font-size:13px;color:var(--sub)}td.n,th.n{text-align:right}
+td.hot{color:var(--hot);font-weight:600}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-height:420px}
+textarea{width:100%;min-height:80px;font:15px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px}
+.code{font:600 16px/1.4 ui-monospace,monospace;background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:10px;word-break:break-all}
+.note{font-size:13px;color:var(--sub)}
+.warn{background:color-mix(in srgb,var(--hot) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--us)}
+.lock{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}
+button.danger{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 50%,var(--line))}
+button.danger.on{background:var(--hot);color:#fff;border-color:var(--hot)}
+.concl{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}
+.concl li{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--us);border-radius:0;padding:8px 12px;font-size:15px;line-height:1.45}
+.concl li.c-main{font-weight:600;font-size:16px;border-left-color:var(--ink)}
+.concl li.c-warn{border-left-color:var(--hot)}
+.concl li.c-note{border-left-color:var(--line);color:var(--sub);font-size:14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.ghost{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+<section id="vIntro">
+  <p class="sub">Group 2 · Introduction to visual thinking · research group rating sheet</p>
+  <h1>How do plans speak?</h1>
+  <p>Pictures in planning documents do three different jobs. For every picture, decide which job it does most and pin it on the triangle. Your reading is later compared with the readings of the others in the group and with an AI reading.</p>
+  <div class="corners">
+    <div class="corner"><h3>Formal</h3><p class="verb">it informs</p>
+      <p>The picture tells you where the project is, how big it is, what will be built and when.</p><p>Think of maps with borders, numbers, labels and legends.</p></div>
+    <div class="corner"><h3>Atmosphere</h3><p class="verb">it sets a mood</p>
+      <p>The picture shows how the place could feel once it is finished.</p><p>Sunshine, trees, people enjoying themselves, a perfect summer day.</p></div>
+    <div class="corner"><h3>Informal</h3><p class="verb">it invites</p>
+      <p>The picture shows real life and the people involved: how the place is used today, how the plan is made, where you could join in.</p><p>Sketches, workshops, ordinary everyday scenes.</p></div>
+  </div>
+  <p class="note">Most pictures mix all three. Next to a corner means almost only that job, the centre means equal parts. Go with your first reading.</p>
+  <h2>Documents</h2>
+  <div class="docs" id="docs"></div>
+  <p class="note" id="saveNote"></p>
+  <p id="resLink" hidden style="margin:6px 0 14px"><a href="#results" style="color:var(--us);font-weight:600">Open the results →</a> <span class="note">(only you see this link)</span></p>
+  <div id="ownerBox" class="lock" hidden style="margin:14px 0"><h2 style="margin-top:0">For the page owner</h2>
+    <p class="sub" id="ownerN"></p>
+    <div class="row"><button class="main" id="bExport">Copy all answers</button><button class="danger" id="bWipe">Delete collected answers</button></div>
+    <div class="warn" id="wipeAsk" hidden><p id="wipeTxt" style="margin:0 0 8px"></p><div class="row"><button class="danger on" id="bWipeYes">Yes, delete them</button><button id="bWipeNo">Cancel</button></div></div>
+    <p class="note" id="ownerMsg"></p>
+    <textarea id="exportTxt" hidden readonly></textarea></div>
+  <div id="codeBox" hidden><p class="note" id="codeTxt"></p><div class="code" id="myCode"></div>
+    <div class="row" style="margin-top:8px"><button id="bCopy">Copy code</button></div></div>
+</section>
+
+<section id="vRate" hidden>
+  <div class="row" style="justify-content:space-between"><button id="bBack">← All documents</button><span class="sub" id="prog"></span></div>
+  <h2 id="rateTitle" style="margin:12px 0 4px"></h2>
+  <div class="legend" aria-label="Corner reminder">
+    <div><b>Formal</b>informs: what, where, how big</div>
+    <div><b>Atmosphere</b>sets a mood: what it feels like</div>
+    <div><b>Informal</b>invites: real life, taking part</div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="zoom" id="zoom" hidden>
+    <img id="zImg" alt="">
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <span class="sub" id="zCap"></span>
+      <span class="row"><button id="zPlace">Tap the triangle to place</button><button id="zClose">Close</button></span>
+    </div>
+  </div>
+  <p class="hint" id="hint" hidden></p>
+  <div class="fig"><svg id="tri" viewBox="0 0 600 560" role="img" aria-label="Triangle with corners formal, atmosphere and informal"></svg></div>
+  <div class="ask" id="ask" hidden>
+    <p style="margin:0 0 8px"><b id="askN"></b> Is it clear what will happen here?</p>
+    <div class="row" id="askB"><button data-u="y">Yes</button><button data-u="p">Partly</button><button data-u="n">No</button></div>
+  </div>
+  <div class="bar"><button id="bUndo">Undo</button><button class="main" id="bSave">Save this document</button></div>
+</section>
+
+<section id="vRes" hidden>
+  <div id="locked" class="lock" hidden><h2 style="margin-top:0">Results are for the research group</h2>
+  <div id="keyBox" hidden><p class="sub">Enter the results key.</p><div class="row"><input id="keyIn" type="password" placeholder="Results key" style="font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)"><button class="main" id="bKey">Open results</button></div><p class="note" id="keyMsg"></p></div><p class="sub">Only the owner of this page can see the answers. <a href="index.html" style="color:var(--ink)">Back to the rating sheet</a></p></div>
+  <div id="desk">
+  <p class="sub"><a href="index.html" id="toTest" style="color:var(--us);font-weight:600">← Back to the test</a> · How plans speak · results · owner only</p><h1>Where the pictures land</h1>
+  <p class="sub" id="resN"></p><span class="live"><i></i><span id="liveT">Waiting for answers</span></span>
+  <div class="row" id="docTabs" style="margin:12px 0 2px"></div>
+  <div class="row" id="typeTabs" style="margin:8px 0 2px"></div>
+  <p class="note" id="wNote" style="margin:6px 0 0"></p>
+  <div class="thumbs" id="rThumbs"></div>
+  <div class="key"><span><i style="background:#5f9e3f"></i>Maps</span><span><i style="background:#e0b020"></i>Pictures</span><span><i style="background:#ec8a6b"></i>Labels &amp; typography</span><span><i style="background:#d9548a"></i>3D models &amp; renderings</span><span><i style="background:#3d7fd6"></i>Diagrams</span><span><i style="background:#7b5cc9"></i>Data visualisations</span></div>
+  <div class="key"><span><i style="background:var(--ai);border-radius:2px;transform:rotate(45deg)"></i>AI · document point</span><span><i style="background:var(--us);border-radius:2px;transform:rotate(45deg)"></i>Research group · document point</span><span>one dot = one picture · arrow: AI → research group</span></div>
+  <div class="desk">
+    <div>
+      <div class="mult" id="mult"></div>
+      <h2>Both on one triangle</h2>
+      <div class="fig"><svg id="over" viewBox="0 0 600 560" role="img" aria-label="AI and research group averages with an arrow between them"></svg></div>
+    </div>
+    <div>
+      <div class="kpi" id="kpi"></div>
+      <h2 style="margin-top:4px">What the triangles say</h2>
+      <ul class="concl" id="concl"></ul>
+      <h2 id="rankH">Pictures</h2>
+      <p class="note" id="rankNote">Sorted by disagreement inside the research group. Values above 2 points are marked.</p>
+      <div class="scroll"><table id="rank"></table></div>
+    </div>
+  </div>
+  <h2>All answers</h2>
+  <div class="row" style="margin-bottom:8px"><button class="main" id="bXlsx">Download Excel</button><button id="bCsv">Copy as table</button><span class="note" id="expMsg"></span></div>
+  <div class="scroll"><table id="raw"></table></div>
+  <details id="addBox" style="margin-top:18px"><summary>Add answers (codes from the rating sheet)</summary>
+    <p class="note">Paste one code per line. With online saving they're stored with the other answers.</p>
+    <textarea id="codes"></textarea><div class="row" style="margin-top:6px"><button id="bCodes">Add codes</button><span class="note" id="codeMsg"></span></div>
+  </details>
+  <h2>Clear results</h2>
+  <p class="note">Deletes every saved answer of the research group, for all documents. Download the Excel file first if you want to keep them. This can't be undone.</p>
+  <div class="row"><button id="bClear" class="danger">Delete all answers</button></div>
+  <div class="warn" id="clearAsk" hidden><p id="clearTxt" style="margin:0 0 8px"></p><div class="row"><button class="danger on" id="bClearYes">Yes, delete them</button><button id="bClearNo">Cancel</button></div></div>
+  <p class="note" id="clearMsg"></p>
+  </div>
+</section>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const MODE="siteres";const STANDALONE=MODE==="offline";
+const CATS=["Map","Photo","Typography","Rendering","Diagram","Data vis"];
+const DOCS=[
+ {code:"HP",title:"Hamburger Projekte der Stadtentwicklung 2024",sel:"random by rule; district labels: 3 of 7 drawn (seed 2026)",w:null,
+  imgs:[["HP-18-3","Map"],["HP-20-3","Map"],["HP-42-3","Map"],
+        ["HP-31-2","Photo"],["HP-46-1","Photo","aerial photo"],["HP-58-1","Photo","aerial photo"],
+        ["HP-L-D30","Typography","district label Altona"],["HP-L-D37","Typography","district label Eimsbüttel"],["HP-L-D41","Typography","district label Hamburg-Nord"],
+        ["HP-54-2","Rendering"],["HP-11-1","Rendering"],["HP-43-1","Rendering"]]},
+ {code:"MM",title:"Masterplan Magistralen 2040+",sel:"chosen by the research group",w:null,
+  imgs:[["MM-01","Map","strategy map, p. 22"],
+        ["MM-02","Photo","status quo street"],["MM-03","Photo","status quo street"],["MM-04","Photo","status quo street"],["MM-05","Photo","status quo street"],
+        ["MM-06","Typography","chapter opener, p. 30"],
+        ["MM-07","Rendering","visualisation"],["MM-08","Rendering","visualisation"],
+        ["MM-09","Rendering","3D model, axonometric"],["MM-10","Rendering","3D model, axonometric"],
+        ["MM-11","Data vis","products of the masterplan, p. 15"],["MM-12","Data vis","process, p. 14"],
+        ["MM-13","Data vis","key figures, p. 12"]]},
+ {code:"ZK",title:"Hamburger Zentrenkonzept 2019",sel:"random by rule (seed 2026), up to 3 per type",w:null,
+  imgs:[["ZK-40-48","Map","Strategiekarte"],["ZK-03-3","Map","Zielbildkarte"],
+        ["ZK-19-25","Photo"],["ZK-21-27","Photo"],["ZK-16-22","Photo"],
+        ["ZK-27-34","Typography","line illustration"],["ZK-26-33","Typography","line illustration"],["ZK-24-31","Typography","line illustration"],
+        ["ZK-35-43","Diagram","table"],["ZK-18-24","Diagram","table"],["ZK-15-21","Diagram","table"],
+        ["ZK-17-23","Data vis","centre diagram"],["ZK-21-28","Data vis","centre diagram"],["ZK-10-14","Data vis","centre diagram"]]},
+ {code:"MW",title:"Mapping-Workshops Innenstadt Hamburg (documentation)",sel:"random by rule (seed 2026); all 3 workshop labels and all 3 maps",w:null,
+  imgs:[["MW-06-6","Map","hand-drawn workshop map"],["MW-15-37","Map","hand-drawn workshop map"],["MW-24-0","Map","axonometric map spread"],
+        ["MW-16-41","Photo"],["MW-26-105","Photo"],["MW-09-24","Photo"],
+        ["MW-04-T","Typography","workshop label"],["MW-13-T","Typography","workshop label"],["MW-22-T","Typography","workshop label"]]},
+ {code:"SUA",title:"Stadt-Umland-Atlas Hamburg",sel:"random by rule (seed 2026); 5 pictures replaced by the next in the random order (seed 2027 for overviews); portraits and chapter overviews excluded; charts counted as data visualisations",w:null,
+  imgs:[["SUA-168-394","Map"],["SUA-53-117","Map"],["SUA-102-244","Map"],
+        ["SUA-238-559","Typography","chapter opener"],["SUA-06-3","Typography","intro page"],["SUA-82-194","Typography","chapter opener"],
+        ["SUA-11-15","Diagram","scheme"],["SUA-233-551","Diagram","scheme"],["SUA-07-4","Diagram","scheme"],
+        ["SUA-57-125","Data vis","sunburst chart"],["SUA-43-104","Data vis","sunburst chart"],["SUA-251-588","Data vis","donut charts"]]}
+];
+const LAB={Map:"Maps",Photo:"Pictures",Typography:"Labels & typography",Rendering:"3D models & renderings",Diagram:"Diagrams","Data vis":"Data visualisations"};
+const IMGS=DOCS.flatMap(d=>d.imgs.map(([id,cat,note])=>({id,cat,note:note||"",doc:d.code,src:`img/${id}.jpg`})));
+const AI={"HP-18-3":[0,9,1],"HP-20-3":[1,8,1],"HP-42-3":[1,8,1],"HP-31-2":[6,3,1],"HP-46-1":[3,6,1],"HP-58-1":[3,6,1],"HP-L-D30":[1,8,1],"HP-L-D37":[1,8,1],"HP-L-D41":[1,8,1],"HP-54-2":[8,1,1],"HP-11-1":[7,1,2],"HP-43-1":[7,2,1],"MM-01":[0,9,1],"MM-02":[1,5,4],"MM-03":[2,4,4],"MM-04":[2,4,4],"MM-05":[1,5,4],"MM-06":[4,5,1],"MM-07":[7,1,2],"MM-08":[8,1,1],"MM-09":[4,5,1],"MM-10":[2,7,1],"MM-11":[0,8,2],"MM-12":[0,6,4],"MM-13":[1,8,1],"ZK-40-48":[0,9,1],"ZK-03-3":[0,9,1],"ZK-19-25":[6,1,3],"ZK-21-27":[2,3,5],"ZK-16-22":[2,4,4],"ZK-27-34":[4,1,5],"ZK-26-33":[4,1,5],"ZK-24-31":[4,1,5],"ZK-35-43":[0,10,0],"ZK-18-24":[0,10,0],"ZK-15-21":[0,10,0],"ZK-17-23":[0,9,1],"ZK-21-28":[0,9,1],"ZK-10-14":[0,9,1],"MW-06-6":[2,2,6],"MW-15-37":[1,4,5],"MW-24-0":[1,7,2],"MW-16-41":[3,0,7],"MW-26-105":[4,4,2],"MW-09-24":[3,0,7],"MW-04-T":[1,3,6],"MW-13-T":[2,2,6],"MW-22-T":[2,6,2],"SUA-168-394":[1,8,1],"SUA-53-117":[0,9,1],"SUA-102-244":[1,8,1],"SUA-238-559":[4,4,2],"SUA-06-3":[2,7,1],"SUA-82-194":[5,4,1],"SUA-11-15":[2,6,2],"SUA-233-551":[1,8,1],"SUA-07-4":[0,9,1],"SUA-57-125":[1,9,0],"SUA-43-104":[2,8,0],"SUA-251-588":[1,7,2]};
+const AIU={"HP-18-3":"n","HP-20-3":"p","HP-42-3":"p","HP-31-2":"p","HP-46-1":"n","HP-58-1":"n","HP-L-D30":"n","HP-L-D37":"n","HP-L-D41":"n","HP-54-2":"y","HP-11-1":"y","HP-43-1":"y","MM-01":"n","MM-02":"n","MM-03":"n","MM-04":"n","MM-05":"n","MM-06":"n","MM-07":"y","MM-08":"y","MM-09":"p","MM-10":"p","MM-11":"n","MM-12":"p","MM-13":"n","ZK-40-48":"n","ZK-03-3":"n","ZK-19-25":"p","ZK-21-27":"p","ZK-16-22":"p","ZK-27-34":"p","ZK-26-33":"p","ZK-24-31":"y","ZK-35-43":"n","ZK-18-24":"n","ZK-15-21":"n","ZK-17-23":"n","ZK-21-28":"n","ZK-10-14":"n","MW-06-6":"p","MW-15-37":"p","MW-24-0":"n","MW-16-41":"p","MW-26-105":"n","MW-09-24":"p","MW-04-T":"y","MW-13-T":"p","MW-22-T":"n","SUA-168-394":"n","SUA-53-117":"p","SUA-102-244":"n","SUA-238-559":"n","SUA-06-3":"n","SUA-82-194":"n","SUA-11-15":"p","SUA-233-551":"n","SUA-07-4":"n","SUA-57-125":"n","SUA-43-104":"n","SUA-251-588":"n"};
+const VA=[300,62],VF=[40,512],VI=[560,512];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const xy=(a,f,i)=>{const s=a+f+i||1;return[(a*VA[0]+f*VF[0]+i*VI[0])/s,(a*VA[1]+f*VF[1]+i*VI[1])/s]};
+const snap=(x,y)=>{let a=(512-y)/450;a=Math.max(0,Math.min(1,a));let i=(x-40-260*a)/520;i=Math.max(0,Math.min(1-a,i));
+  let A=Math.round(a*10),I=Math.round(i*10);if(A+I>10)I=10-A;return[A,10-A-I,I]};
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const docOf=code=>DOCS.find(d=>d.code===code);
+const imgsOf=code=>IMGS.filter(m=>m.doc===code);
+const ORDERS={};DOCS.forEach(d=>ORDERS[d.code]=shuffle(imgsOf(d.code)));
+let cur=null,place={},hist=[],sel=null,last=null,t0=Date.now(),saved={};
+let db=null,me=null,canEdit=false,rows=[],local=[],resDoc=DOCS[0].code,resImg="ALL",lastUpdate=null;
+const ORDER=()=>ORDERS[cur]||[];
+const num=id=>ORDER().findIndex(m=>m.id===id)+1;
+
+function renderDocs(){
+  $("docs").innerHTML=DOCS.map(d=>{const n=imgsOf(d.code).length,k=imgsOf(d.code).filter(m=>place[m.id]).length;
+    return`<button class="doc" data-d="${d.code}"><span class="cv" style="background-image:url('${imgsOf(d.code)[0].src}')"></span><span><b>${esc(d.title)}</b><small>${n} pictures · ${esc(d.code)}</small></span>
+    <span class="st${saved[d.code]===true?" ok":""}" style="${saved[d.code]==="fail"?"color:var(--hot);font-weight:600":""}">${saved[d.code]===true?"Saved":saved[d.code]==="fail"?"Not saved online":k?`${k} of ${n}`:"Start"}</span></button>`}).join("");
+  $("docs").querySelectorAll(".doc").forEach(b=>b.onclick=()=>openDoc(b.dataset.d));
+  const any=Object.keys(place).length,online=!!(db&&me);const failed=Object.values(saved).includes("fail");$("codeBox").hidden=!any||(online&&MODE==="both"&&!failed);$("myCode").textContent=enc();
+  $("codeTxt").textContent=failed?"Your answers could not be saved online: you probably have view-only access to this page. Copy this code and send it to the research group; it holds all your answers so far:":online?"Saved online. Backup code, in case anything goes wrong; it holds all your answers so far:":"Online saving isn't available here. Send this code to the research group; it holds all your answers so far:"}
+
+function openDoc(code){cur=code;sel=null;last=null;hist=[];t0=Date.now();$("zoom").hidden=true;
+  $("rateTitle").textContent=docOf(code).title;
+  $("thumbs").innerHTML=ORDER().map((m,n)=>`<button class="th" data-id="${m.id}" style="background-image:url('${m.src}')" aria-label="Picture ${n+1}"><span>${n+1}</span></button>`).join("");
+  $("thumbs").querySelectorAll(".th").forEach(t=>t.addEventListener("pointerdown",e=>startDrag(e,t.dataset.id,false)));
+  $("bSave").textContent="Save this document";delete $("bSave").dataset.warned;$("bSave").disabled=false;
+  show("vRate");drawRate()}
+
+function base(small){
+  let s=`<polygon points="${VA} ${VF} ${VI}" fill="none" stroke="var(--ink)" stroke-width="${small?2.5:1.5}"/>`;
+  if(!small){for(let k=1;k<10;k++){[[xy(k,10-k,0),xy(k,0,10-k)],[xy(0,k,10-k),xy(10-k,k,0)],[xy(0,10-k,k),xy(10-k,0,k)]]
+    .forEach(([p,q])=>s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--line)" stroke-width="1"/>`)}
+  for(let a=0;a<=10;a++)for(let f=0;f<=10-a;f++){const p=xy(a,f,10-a-f);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="var(--node)"/>`}}
+  const fs=small?32:19,ss=14;
+  s+=`<text x="300" y="${small?44:28}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--ink)">Atmosphere</text>`;
+  if(!small)s+=`<text x="300" y="47" text-anchor="middle" font-size="${ss}" fill="var(--sub)">mood</text>`;
+  s+=`<text x="40" y="${small?552:538}" font-size="${fs}" font-weight="600" fill="var(--ink)">Formal</text>`;
+  s+=`<text x="560" y="${small?552:538}" text-anchor="end" font-size="${fs}" font-weight="600" fill="var(--ink)">Informal</text>`;
+  if(!small)s+=`<text x="40" y="556" font-size="${ss}" fill="var(--sub)">facts</text><text x="560" y="556" text-anchor="end" font-size="${ss}" fill="var(--sub)">real life, taking part</text>`;
+  return s}
+
+function drawRate(hover){
+  let s=base()+`<defs>${ORDER().map(m=>`<clipPath id="c-${m.id}"><circle r="22"/></clipPath>`).join("")}</defs>`;
+  if(hover){const p=xy(...hover);s+=`<circle cx="${p[0]}" cy="${p[1]}" r="26" fill="none" stroke="var(--hot)" stroke-width="3" stroke-dasharray="5 4"/>`}
+  ORDER().forEach(m=>{const v=place[m.id];if(!v)return;const p=xy(v.a,v.f,v.i);
+    s+=`<g class="mk" data-id="${m.id}" transform="translate(${p[0]},${p[1]})" style="cursor:grab"><circle r="25" fill="var(--paper)" stroke="${last===m.id?"var(--hot)":"var(--us)"}" stroke-width="3"/>
+    <image href="${m.src}" x="-22" y="-22" width="44" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#c-${m.id})"/>
+    <circle cx="18" cy="-18" r="11" fill="var(--ink)"/><text x="18" y="-13.5" text-anchor="middle" font-size="13" font-weight="600" fill="var(--bg)">${num(m.id)}</text></g>`});
+  $("tri").innerHTML=s;
+  $("tri").querySelectorAll(".mk").forEach(g=>g.addEventListener("pointerdown",e=>startDrag(e,g.dataset.id,true)));
+  $("prog").textContent=`${ORDER().filter(m=>place[m.id]).length} of ${ORDER().length} pinned`;
+  document.querySelectorAll("#thumbs .th").forEach(t=>{t.classList.toggle("done",!!place[t.dataset.id]);t.classList.toggle("sel",sel===t.dataset.id)});
+  $("hint").hidden=!sel||!$("zoom").hidden;if(sel)$("hint").textContent=`Now tap the triangle where picture ${num(sel)} belongs`;
+  if(!sel&&last&&place[last]){$("ask").hidden=false;$("askN").textContent=`Picture ${num(last)}.`;
+    $("askB").querySelectorAll("button").forEach(b=>b.classList.toggle("on",place[last].u===b.dataset.u))}else $("ask").hidden=true}
+
+$("zImg").addEventListener("pointerdown",e=>sel&&startDrag(e,sel,false));
+function svgPt(e){const r=$("tri").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return null;
+  return[(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*560]}
+function setPlace(id,v){const prev=place[id];hist.push([id,prev?{...prev}:null]);saved[cur]=false;
+  place[id]={a:v[0],f:v[1],i:v[2],u:prev?prev.u:null,s:prev?prev.s:Math.round((Date.now()-t0)/1000)};last=id;drawRate()}
+function startDrag(e,id,fromMarker){
+  e.preventDefault();const sx=e.clientX,sy=e.clientY;let ghost=null,moved=false;const src=`img/${id}.jpg`;
+  const move=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<7)return;
+    if(!moved){moved=true;ghost=document.createElement("div");ghost.className="ghost";ghost.style.backgroundImage=`url('${src}')`;document.body.appendChild(ghost);
+      requestAnimationFrame(()=>ghost.classList.add("dot"))}
+    ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";const p=svgPt(ev);drawRate(p?snap(...p):null)};
+  const up=ev=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+    if(ghost)ghost.remove();
+    if(moved){const p=svgPt(ev);if(p){setPlace(id,snap(...p));closeZoom()}else drawRate()}
+    else if(!fromMarker)openZoom(id);else{last=id;drawRate()}};
+  window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up)}
+function openZoom(id){sel=id;$("zImg").src=`img/${id}.jpg`;$("zImg").alt=`Picture ${num(id)}`;
+  $("zCap").textContent=`Picture ${num(id)} of ${ORDER().length}`;$("zoom").hidden=false;drawRate()}
+function closeZoom(){$("zoom").hidden=true;sel=null;drawRate()}
+$("zClose").onclick=closeZoom;
+$("zPlace").onclick=()=>{$("zoom").hidden=true;drawRate();$("hint").scrollIntoView({behavior:"smooth",block:"start"})};
+$("tri").addEventListener("click",e=>{if(!sel)return;const p=svgPt(e);if(!p)return;const id=sel;sel=null;$("zoom").hidden=true;setPlace(id,snap(...p))});
+$("askB").addEventListener("click",e=>{const u=e.target.closest("button")?.dataset.u;if(!u||!last||!place[last])return;place[last].u=u;saved[cur]=false;drawRate()});
+$("bUndo").onclick=()=>{const s=hist.pop();if(!s)return;const[id,prev]=s;if(prev)place[id]=prev;else delete place[id];last=prev?id:null;drawRate()};
+$("bBack").onclick=()=>{show("vIntro");renderDocs()};
+
+const D11="0123456789X";
+const encP=pp=>"R-"+IMGS.map(m=>{const v=pp[m.id],q=ok3(v);return q?D11[q[0]]+D11[q[1]]+(["y","p","n"].includes(v.u)?v.u:"x"):"--x"}).join("");
+const enc=()=>encP(place);
+function dec(code){let rid="";[code,rid=""]=code.trim().split("~");rid=rid.replace(/[^A-Za-z0-9]/g,"").slice(0,40);code=code.toUpperCase();const m=code.match(/^([RUP])-([0-9X\-YPN]+)$/);if(!m)return null;const p={};
+  IMGS.forEach((im,k)=>{const c=m[2].substr(k*3,3);if(c.length<3||c[0]==="-")return;const a=D11.indexOf(c[0]),f=D11.indexOf(c[1]);if(a<0||f<0||a+f>10)return;
+    p[im.id]={a,f,i:10-a-f,u:"YPN".includes(c[2])?c[2].toLowerCase():null}});return{g:"us",p,src:"code",code,rid}}
+
+$("bSave").onclick=async()=>{
+  const miss=ORDER().filter(m=>!place[m.id]).length;if(miss&&!$("bSave").dataset.warned){$("bSave").dataset.warned=1;$("bSave").textContent=`${miss} not pinned. Save anyway`;return}
+  $("bSave").disabled=true;$("bSave").textContent="Saving…";let ok=false;
+  try{if(db&&me){await db.collection("ratings").doc(me).set({g:"us",p:place,t:Date.now()});ok=true}}catch(err){ok=false}
+  saved[cur]=ok?true:"fail";$("saveNote").textContent=ok?`${docOf(cur).title}: saved.`:`${docOf(cur).title}: not saved online. Use the code below.`;show("vIntro");renderDocs()};
+$("bCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("myCode").textContent);$("bCopy").textContent="Copied"}catch(e){$("bCopy").textContent="Select and copy the code above"}};
+
+/* analysis */
+const avg=pts=>{if(!pts.length)return null;const s=[0,0,0];pts.forEach(p=>{s[0]+=p[0];s[1]+=p[1];s[2]+=p[2]});return s.map(v=>v/pts.length)};
+const gap=(a,b)=>a&&b?Math.max(...a.map((v,k)=>Math.abs(v-b[k]))):null;
+const spreadOf=pts=>{if(pts.length<2)return null;const m=avg(pts);return pts.reduce((t,p)=>t+(Math.abs(p[0]-m[0])+Math.abs(p[1]-m[1])+Math.abs(p[2]-m[2]))/2,0)/pts.length};
+const f1=v=>v==null?"–":(Math.round(v*10)/10).toFixed(1);
+const r1=v=>v==null?"":Math.round(v*10)/10;
+const all=()=>rows.concat(local);
+const ok3=v=>{if(!v)return null;const a=Number(v.a),f=Number(v.f),i=Number(v.i);return[a,f,i].every(Number.isInteger)&&a>=0&&f>=0&&i>=0&&a+f+i===10?[a,f,i]:null};
+const ratings=id=>all().map(r=>ok3(r.p&&r.p[id])).filter(Boolean);
+function clear(ids){let y=0,n=0;all().forEach(r=>ids.forEach(id=>{const v=r.p&&r.p[id];if(ok3(v)&&v.u){n++;y+=v.u==="y"?1:v.u==="p"?.5:0}}));return n?Math.round(y/n*100):null}
+let resType="All";
+const CN=["atmosphere","formal","informal"],JOB=["sets a mood","informs","invites"];
+const listFor=code=>imgsOf(code).filter(m=>resType==="All"||m.cat===resType);
+const PL={Map:"maps",Photo:"pictures",Typography:"labels and typography",Rendering:"3D models and renderings",Diagram:"diagrams","Data vis":"data visualisations"};
+const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+function setStats(list,withSat){
+  const ids=list.map(m=>m.id);
+  const pm=list.map(m=>{const rs=ratings(m.id);return{m,u:avg(rs),a:AI[m.id]||null,sp:spreadOf(rs),n:rs.length,cl:clear([m.id])}});
+  const mU=avg(pm.map(x=>x.u).filter(Boolean)),mA=avg(pm.map(x=>x.a).filter(Boolean));
+  const us=all().map(r=>avg(ids.map(id=>ok3(r.p&&r.p[id])).filter(Boolean))).filter(Boolean);
+  let sat=null;if(withSat&&list.length>10){const P=n=>avg(list.slice(0,n).map(m=>avg(ratings(m.id))).filter(Boolean));sat=gap(P(10),P(list.length))}
+  const both=pm.filter(x=>x.u&&x.a);const bias=both.length?[0,1,2].map(k=>both.reduce((t,x)=>t+x.a[k]-x.u[k],0)/both.length):null;
+  const sps=pm.map(x=>x.sp).filter(v=>v!=null);
+  return{list,pm,us,ai:mA?[mA]:[],mU,mA,g:gap(mA,mU),sp:list.length===1?spreadOf(us):(sps.length?sps.reduce((a,b)=>a+b,0)/sps.length:null),cl:clear(ids),sat,bias,members:us.length}}
+const picStats=id=>setStats([IMGS.find(x=>x.id===id)]);
+function areaWeighted(code){const d=docOf(code);if(!d.w)return null;let W=0;const s=[0,0,0];
+  CATS.forEach(c=>{const w=d.w[c]||0;const pts=imgsOf(code).filter(m=>m.cat===c).flatMap(m=>ratings(m.id));if(!w||!pts.length)return;const m=avg(pts);W+=w;s.forEach((_,k)=>s[k]+=w*m[k])});return W?s.map(v=>v/W):null}
+function docStats(code){const s=setStats(imgsOf(code),true);s.aw=areaWeighted(code);return s}
+
+function zone(p,pl){const J=pl?["set a mood","inform","invite"]:JOB,W=pl?"they":"it";const o=[0,1,2].sort((a,b)=>p[b]-p[a]);
+  if(p[o[0]]>=6.5)return{t:`mostly ${CN[o[0]]}`,j:`${W} ${J[o[0]]}`};
+  if(p[o[1]]>=3)return{t:`${CN[o[0]]} with ${CN[o[1]]}`,j:`${W} ${J[o[0]]} and ${J[o[1]]}`};
+  return{t:"balanced between all three corners",j:"no single job dominates"}}
+const afi=p=>`A ${f1(p[0])} · F ${f1(p[1])} · I ${f1(p[2])}`;
+const domOf=p=>[0,1,2].sort((a,b)=>p[b]-p[a])[0];
+
+function conclusions(S,kind,label,doc){
+  const C=[],who=S.mU?"The research group":"So far only the AI; it",P=S.mU||S.mA;
+  if(!P){C.push(["note","No answers yet. Conclusions appear as soon as the first member saves a document."]);return C}
+  const z=zone(P,kind==="set"&&resType!=="All");C.push(["main",`${who} reads ${label} as ${z.t}: ${z.j} (${afi(P)}).`]);
+  if(kind==="set"){
+    const withU=S.pm.filter(x=>x.u||x.a).map(x=>({...x,p:x.u||x.a}));
+    const topI=withU.slice().sort((a,b)=>b.p[2]-a.p[2])[0];
+    if(topI)C.push(topI.p[2]<3?["find",`No picture reaches the informal corner; the highest is ${topI.m.id} with I ${f1(topI.p[2])}. Real life and ways to take part are hardly shown.`]
+      :["find",`Real life and taking part show up mainly in ${topI.m.id} (${LAB[topI.m.cat].toLowerCase()}, I ${f1(topI.p[2])}).`]);
+    if(resType==="All"){const cats=CATS.map(c=>{const xs=withU.filter(x=>x.m.cat===c);return xs.length?{c,p:avg(xs.map(x=>x.p)),sp:avg(xs.map(x=>x.sp).filter(v=>v!=null).map(v=>[v,0,0]))}:null}).filter(Boolean);
+      if(cats.length>1){const hiA=cats.slice().sort((a,b)=>b.p[0]-a.p[0])[0],hiF=cats.slice().sort((a,b)=>b.p[1]-a.p[1])[0];
+        const cap=t=>t[0].toUpperCase()+t.slice(1);
+        C.push(["find",hiA.c===hiF.c?`${cap(PL[hiA.c])} carry both the mood and the facts here.`:`${cap(PL[hiA.c])} carry the mood (A ${f1(hiA.p[0])}); ${PL[hiF.c]} carry the facts (F ${f1(hiF.p[1])}).`]);
+        const split=cats.filter(x=>x.sp&&x.sp[0]>2).sort((a,b)=>b.sp[0]-a.sp[0])[0];
+        if(split)C.push(["warn",`${PL[split.c][0].toUpperCase()+PL[split.c].slice(1)} split the group most (disagreement ${f1(split.sp[0])}): the corner definitions may not fit this type well.`])}}
+    const disp=S.pm.filter(x=>x.sp!=null).sort((a,b)=>b.sp-a.sp)[0];
+    if(S.sp!=null)C.push(S.sp>2?["warn",`The members disagree (${f1(S.sp)} points on average); most of all on ${disp?disp.m.id:"one picture"}. Talk it through and sharpen the corner definitions.`]
+      :["find",`The members agree (${f1(S.sp)} points on average)${disp&&disp.sp>2?`, except on ${disp.m.id} (${f1(disp.sp)})`:""}: the reading is stable.`]);
+    const atm=S.pm.filter(x=>x.u&&x.cl!=null&&domOf(x.u)===0),frm=S.pm.filter(x=>x.u&&x.cl!=null&&domOf(x.u)===1);
+    if(atm.length&&frm.length){const ca=Math.round(atm.reduce((t,x)=>t+x.cl,0)/atm.length),cf=Math.round(frm.reduce((t,x)=>t+x.cl,0)/frm.length);
+      C.push(["find",`Pictures read as mood are clear in ${ca}% of answers, factual ones in ${cf}%. `+(Math.abs(ca-cf)<20?"Mood neither helps nor hurts understanding here.":ca>cf?"Mood makes the plan easier to grasp.":"Mood looks good but tells less about what will happen.")])}
+    if(S.sat!=null)C.push(S.sat<=1?["find",`The document point barely moves after 10 pictures (${f1(S.sat)}): the sample is big enough.`]:["warn",`The document point still moves after 10 pictures (${f1(S.sat)}): more pictures would help.`]);
+  }else{
+    if(S.sp!=null)C.push(S.sp>2?["warn",`The members read this picture differently (${f1(S.sp)} points apart on average): it is ambiguous.`]:["find",`The members read it alike (${f1(S.sp)}).`]);
+    if(S.cl!=null)C.push(["find",`${S.cl}% of answers say it is clear what will happen here.`]);
+  }
+  if(S.bias&&S.mU){const k=[0,1,2].sort((a,b)=>Math.abs(S.bias[b])-Math.abs(S.bias[a]))[0],b=S.bias[k];
+    C.push(Math.abs(b)>=1?["find",`AI rates ${CN[k]} ${f1(Math.abs(b))} points ${b>0?"higher":"lower"} than the group: it ${b>0?"over":"under"}-reads ${k===0?"mood":k===1?"facts":"real life and taking part"}.`]:["find","AI and the group weigh the three corners almost the same way."]);
+    C.push(S.g>2?["warn",`Overall AI lands ${f1(S.g)} points away from the group: an AI check can't replace people here.`]:["find",`Overall AI lands ${f1(S.g)} points from the group: AI could serve as a quick first check.`])}
+  if(resType!=="All"&&kind==="set")C.push(["note",`Only ${PL[resType]} are included.`]);
+  if(kind==="set"&&doc&&!doc.w)C.push(["note","These pictures were chosen by the group, not drawn at random: the result describes the selection, not the whole document."]);
+  if(S.members&&S.members<3)C.push(["note",`Based on ${pl(S.members,"member")} so far: read it as preliminary.`]);
+  return C}
+
+function compareConclusions(D){
+  const C=[],use=D.filter(x=>x.S.mU||x.S.mA).map(x=>({...x,p:x.S.mU||x.S.mA}));
+  if(use.length<2){C.push(["note",use.length?"Only one document has answers so far.":"No answers yet."]);return C}
+  let anyDiff=false;[0,1,2].forEach(k=>{const s=use.slice().sort((a,b)=>b.p[k]-a.p[k]),hi=s[0],lo=s[s.length-1];if(hi.p[k]-lo.p[k]<1)return;anyDiff=true;
+    C.push(["find",`${hi.d.code} ${k===0?"sets more mood":k===1?"gives more facts":"shows more real life and taking part"} than ${lo.d.code} (${CN[k]} ${f1(hi.p[k])} vs ${f1(lo.p[k])}).`])});
+  if(!anyDiff)C.push(["find","On every corner the documents differ by less than 1 point."]);
+  let far=null;for(let i=0;i<use.length;i++)for(let j=i+1;j<use.length;j++){const g=gap(use[i].p,use[j].p);if(!far||g>far.g)far={a:use[i].d.code,b:use[j].d.code,g}}
+  C.unshift(far.g>2?["main",`The documents speak differently: ${far.a} and ${far.b} are ${f1(far.g)} points apart${resType!=="All"?` in their ${PL[resType]}`:""}.`]:["main",`The documents speak alike (at most ${f1(far.g)} points apart${resType!=="All"?` in their ${PL[resType]}`:""}): one shared visual language.`]);
+  const gU=use.filter(x=>x.S.mU&&x.S.mA);
+  if(gU.length>1){const same=[0,1,2].every(k=>{const o1=gU.slice().sort((a,b)=>b.S.mU[k]-a.S.mU[k]).map(x=>x.d.code).join(),o2=gU.slice().sort((a,b)=>b.S.mA[k]-a.S.mA[k]).map(x=>x.d.code).join();return o1===o2});
+    C.push(["find",same?"AI ranks the documents in the same order as the group on all three corners.":"AI ranks the documents differently from the group on at least one corner."])}
+  if(D.some(x=>!x.d.w)&&D.some(x=>x.d.w))C.push(["note","Pictures were selected in different ways (random vs chosen by the group): compare with care."]);
+  if(resType!=="All")C.push(["note",`Only ${PL[resType]} are compared.`]);
+  return C}
+const renderC=C=>C.map(([t,s])=>`<li class="c-${t}">${esc(s)}</li>`).join("");
+
+const dots=(pts,col,r)=>pts.map(p=>{const q=xy(...p);return`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="${col}" fill-opacity=".45"/>`}).join("");
+const big=(m,col,lab,r)=>{if(!m)return"";const q=xy(...m);return`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="${col}" stroke="var(--paper)" stroke-width="3"/>`+(lab?`<text x="${q[0]+r+6}" y="${q[1]+5}" font-size="17" font-weight="600" fill="${col}">${esc(lab)}</text>`:"")};
+const arrow=(a,b)=>{if(!a||!b)return"";const p=xy(...a),q=xy(...b);if(Math.hypot(p[0]-q[0],p[1]-q[1])<8)return"";
+  return`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--hot)" stroke-width="3" marker-end="url(#ah)"/>`};
+const COLT={Map:"#5f9e3f",Photo:"#e0b020",Typography:"#ec8a6b",Rendering:"#d9548a",Diagram:"#3d7fd6","Data vis":"#7b5cc9"};
+const picDots=(list,who,r,op)=>list.map((m,k)=>{const p=who==="ai"?AI[m.id]:avg(ratings(m.id));if(!p)return"";const q=xy(...p),jx=((k*37)%9-4)*1.6,jy=((k*53)%7-3)*1.6;return`<circle cx="${q[0]+jx}" cy="${q[1]+jy}" r="${r}" fill="${COLT[m.cat]}" fill-opacity="${op||.9}" stroke="var(--paper)" stroke-width="2"><title>${m.id} · ${LAB[m.cat]}</title></circle>`}).join("");
+const diamond=(m,col,r)=>{if(!m)return"";const q=xy(...m);return`<rect x="${q[0]-r/2}" y="${q[1]-r/2}" width="${r}" height="${r}" transform="rotate(45 ${q[0]} ${q[1]})" fill="${col}" stroke="var(--paper)" stroke-width="3"/>`};
+const lab=(m,t,col,fs)=>{if(!m)return"";const q=xy(...m);return`<text x="${q[0]+18}" y="${q[1]+6}" font-size="${fs||17}" font-weight="700" fill="${col}" stroke="var(--paper)" stroke-width="4" paint-order="stroke">${esc(t)}</text>`};
+const AH=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--hot)"/></marker></defs>`;
+
+function kpis(S,isDoc){
+  const K=[["Gap: AI ↔ research group",S.g,S.g>2],["Disagreement inside the group",S.sp,S.sp>2]];
+  if(isDoc&&S.sat!=null)K.push(["Saturation: shift from 10 to all",S.sat,S.sat>1]);
+  $("kpi").innerHTML=K.map(([t,v,h])=>`<div class="k${h?" hot":""}"><small>${t}</small><strong>${f1(v)}</strong> <small style="display:inline">pts</small></div>`).join("")+
+    `<div class="k"><small>Clear what will happen</small><strong>${S.cl==null?"–":S.cl+"%"}</strong></div>`}
+
+function typeTabs(codes){const have=CATS.filter(c=>IMGS.some(m=>codes.includes(m.doc)&&m.cat===c));if(resType!=="All"&&!have.includes(resType))resType="All";
+  $("typeTabs").innerHTML=`<span class="note">Picture type:</span>`+["All",...have].map(c=>`<button data-t="${c}" class="${c===resType?"on":""}">${c==="All"?"All types":LAB[c]}</button>`).join("");
+  $("typeTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{resType=b.dataset.t;resImg="ALL";drawRes()})}
+
+function drawRes(){
+  const cmp=resDoc==="CMP";
+  $("liveT").textContent=lastUpdate?`Live · updated ${lastUpdate.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})}`:(db?"Live · waiting for answers":"Offline · codes only");
+  $("docTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===resDoc));
+  typeTabs(cmp?DOCS.map(d=>d.code):[resDoc]);
+  $("rThumbs").hidden=cmp;
+  const typ=resType==="All"?"":` · ${resType.toLowerCase()} only`;
+  if(cmp){
+    const D=DOCS.map(d=>({d,S:setStats(listFor(d.code),false)}));
+    $("resN").textContent=`${DOCS.length} documents · ${pl(all().length,"member")} · each point is the plain average of its pictures${typ}`;
+    $("wNote").textContent="";
+    $("mult").innerHTML=[["AI","mA","var(--ai)"],["Research group","mU","var(--us)"]].map(([t,k,col])=>`<div class="fig"><h3>${t}</h3><svg viewBox="0 0 600 570">${base(true)}${D.map(({d})=>picDots(listFor(d.code),k==="mA"?"ai":"us",8,.45)).join("")}${D.map(({d,S})=>diamond(S[k],col,26)+lab(S[k],d.code,col,22)).join("")}</svg></div>`).join("");
+    $("over").innerHTML=AH+base()+D.map(({d,S})=>arrow(S.mA,S.mU)+big(S.mA,"var(--ai)","",9)+big(S.mU,"var(--us)",d.code,12)).join("");
+    $("kpi").innerHTML="";$("concl").innerHTML=renderC(compareConclusions(D));
+    $("rankH").textContent="Documents";$("rankNote").textContent="Document points of both readers. Gaps and disagreement above 2 points are marked.";
+    $("rank").innerHTML=`<thead><tr><th>Doc</th><th>Selection</th><th class="n">Group A / F / I</th><th class="n">AI A / F / I</th><th class="n">Gap</th><th class="n">Disagree</th><th class="n">Clear</th></tr></thead><tbody>`+
+      D.map(({d,S})=>`<tr><td>${d.code}</td><td>${esc(d.sel)}</td><td class="n">${S.mU?S.mU.map(f1).join(" / "):"–"}</td><td class="n">${S.mA?S.mA.map(f1).join(" / "):"–"}</td><td class="n${S.g>2?" hot":""}">${f1(S.g)}</td><td class="n${S.sp>2?" hot":""}">${f1(S.sp)}</td><td class="n">${S.cl==null?"–":S.cl+"%"}</td></tr>`).join("")+`</tbody>`;
+  }else{
+    const d=docOf(resDoc),list=listFor(resDoc);if(resImg!=="ALL"&&!list.some(x=>x.id===resImg))resImg="ALL";
+    const isDoc=resImg==="ALL",S=isDoc?setStats(list,resType==="All"):picStats(resImg),m=isDoc?null:IMGS.find(x=>x.id===resImg);
+    $("rThumbs").innerHTML=`<button class="th" data-id="ALL" style="display:grid;place-items:center;font-size:12px;font-weight:600;line-height:1.2">${resType==="All"?"Whole<br>doc":"All<br>"+esc(resType.toLowerCase())}</button>`+
+      list.map(x=>`<button class="th" data-id="${x.id}" style="background-image:url('${x.src}')" aria-label="Results for ${x.id}"></button>`).join("");
+    $("rThumbs").querySelectorAll(".th").forEach(t=>{t.classList.toggle("sel",t.dataset.id===resImg);t.onclick=()=>{resImg=t.dataset.id;drawRes()}});
+    $("resN").textContent=`${pl(S.us.length,isDoc?"member":"answer")} · AI: 1 run · `+(isDoc?`${d.title}${typ}`:`${m.id}, ${LAB[m.cat].toLowerCase()}${m.note?" · "+m.note:""}`);
+    const aw=isDoc&&resType==="All"?areaWeighted(resDoc):null;
+    $("wNote").textContent=isDoc?`Pictures ${d.sel}.`+(aw?` Weighted by page area, the group's point would be ${aw.map(f1).join(" / ")}.`:""):"";
+    $("mult").innerHTML=[["AI",S.ai,S.mA,"var(--ai)","ai"],["Research group",S.us,S.mU,"var(--us)","us"]].map(([t,pts,mm,col,who])=>`<div class="fig"><h3>${t} <span class="sub" style="font-weight:400">${isDoc?pl(list.filter(x=>who==="ai"?AI[x.id]:ratings(x.id).length).length,"picture"):"n="+pts.length}</span></h3><svg viewBox="0 0 600 570">${base(true)}${isDoc?picDots(list,who,15):dots(pts,col,10)}${isDoc?diamond(mm,col,30):big(mm,col,"",20)}</svg></div>`).join("");
+    $("over").innerHTML=AH+base()+(isDoc?(S.mU?picDots(list,"us",10):picDots(list,"ai",10,.5)):dots(S.us,"var(--us)",7))+arrow(S.mA,S.mU)+(isDoc?diamond(S.mA,"var(--ai)",22)+diamond(S.mU,"var(--us)",22)+lab(S.mA,"AI","var(--ai)")+lab(S.mU,"Research group","var(--us)"):big(S.mA,"var(--ai)","AI",13)+big(S.mU,"var(--us)","Research group",13));
+    kpis(S,isDoc);
+    $("concl").innerHTML=renderC(conclusions(S,isDoc?"set":"pic",isDoc?(resType==="All"?`the ${d.code} document`:`the ${PL[resType]} of ${d.code}`):`${m.id}`,d));
+    $("rankH").textContent="Pictures";$("rankNote").textContent="Sorted by disagreement inside the research group. Values above 2 points are marked.";
+    const R=list.map(x=>({x,s:picStats(x.id)})).sort((a,b)=>(b.s.sp??-1)-(a.s.sp??-1));
+    $("rank").innerHTML=`<thead><tr><th>Picture</th><th>Type</th><th class="n">Group A / F / I</th><th class="n">AI A / F / I</th><th class="n">Gap</th><th class="n">Disagree</th><th class="n">Clear</th></tr></thead><tbody>`+
+      R.map(({x,s})=>`<tr><td>${x.id}</td><td>${LAB[x.cat]}</td><td class="n">${s.mU?s.mU.map(f1).join(" / "):"–"}</td><td class="n">${s.mA?s.mA.join(" / "):"–"}</td><td class="n${s.g>2?" hot":""}">${f1(s.g)}</td><td class="n${s.sp>2?" hot":""}">${f1(s.sp)}</td><td class="n">${s.cl==null?"–":s.cl+"%"}</td></tr>`).join("")+`</tbody>`;
+  }
+  const T=table();$("raw").innerHTML=`<thead><tr>${T[0].map((h,k)=>`<th class="${k>4&&k<9?"n":""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>`+
+    T.slice(1).map(r=>`<tr>${r.map((x,k)=>`<td class="${k>4&&k<9?"n":""}">${esc(x)}</td>`).join("")}</tr>`).join("")+`</tbody>`}
+
+function table(){
+  const H=["reader","document","picture","type","note","atmosphere","formal","informal","seconds","clear","source","saved"];const out=[H];
+  const lab={y:"yes",p:"partly",n:"no"};
+  all().forEach(r=>{const rid=String(r._id||r.code||"").replace(/[^A-Za-z0-9-]/g,"").slice(-6)||"code";
+    IMGS.forEach(m=>{const v=r.p&&r.p[m.id],p=ok3(v);if(!p)return;
+      out.push([rid,m.doc,m.id,LAB[m.cat],m.note,p[0],p[1],p[2],v.s!=null&&Number.isFinite(Number(v.s))?Number(v.s):"",lab[v.u]||"",r.src==="code"?"code":"online",r.t?new Date(Number(r.t)).toISOString().slice(0,16).replace("T"," "):""])})});
+  IMGS.forEach(m=>{if(AI[m.id])out.push(["AI",m.doc,m.id,LAB[m.cat],m.note,...AI[m.id],"",lab[AIU[m.id]]||"","AI",""])});return out}
+const tri=v=>v?v.map(r1):["","",""];
+function picSheet(){return[["document","picture","type","note","members","group A","group F","group I","AI A","AI F","AI I","gap AI-group","disagreement in group","clear %"]]
+  .concat(IMGS.map(m=>{const s=picStats(m.id);return[m.doc,m.id,LAB[m.cat],m.note,s.us.length,...tri(s.mU),...tri(s.mA),r1(s.g),r1(s.sp),s.cl??""]}))}
+function docSheet(){return[["document","title","selection","pictures","members","group A","group F","group I","AI A","AI F","AI I","gap AI-group","disagreement in group","saturation shift 10→all","clear %","group A (area-weighted)","group F (area-weighted)","group I (area-weighted)"]]
+  .concat(DOCS.map(d=>{const s=docStats(d.code);return[d.code,d.title,d.sel,imgsOf(d.code).length,s.us.length,...tri(s.mU),...tri(s.mA),r1(s.g),r1(s.sp),r1(s.sat),s.cl??"",...tri(s.aw)]}))}
+function weightSheet(){return[["document","type","weight % (page area)"]].concat(DOCS.filter(d=>d.w).flatMap(d=>CATS.filter(c=>d.w[c]).map(c=>[d.code,c,d.w[c]])))}
+
+$("bXlsx").onclick=async()=>{$("expMsg").textContent="";
+  try{const wb=XLSX.utils.book_new();[["Answers",table()],["Pictures",picSheet()],["Documents",docSheet()],["Weights",weightSheet()]].forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n));
+    const bytes=XLSX.write(wb,{bookType:"xlsx",type:"array"});const dl=SITE?{save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove()}}:await claude.use("downloads");if(!dl)throw new Error("none");
+    await dl.save({filename:`triangle_answers_${new Date().toISOString().slice(0,10)}.xlsx`,data:new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})});$("expMsg").textContent="Saved"}
+  catch(e){$("expMsg").textContent="Download isn't available here. Use Copy as table and paste into Excel."}};
+$("bCsv").onclick=async()=>{const txt=[table(),picSheet(),docSheet()].map(t=>t.map(r=>r.join("\t")).join("\n")).join("\n\n");
+  try{await navigator.clipboard.writeText(txt);$("expMsg").textContent="Copied. Paste into Excel."}catch(e){$("expMsg").textContent="Copy was blocked by the browser."}};
+$("bCodes").onclick=async()=>{const got=$("codes").value.split(/\s+/).map(dec).filter(Boolean);let sv=0;
+  for(const r of got){r.t=Date.now();if(db&&canEdit){try{await db.collection("ratings").doc(r.rid?"m-"+r.rid:"code-"+r.code.replace(/[^A-Z0-9-]/g,"").slice(0,120)).set(r);sv++;continue}catch(e){}}
+    if(!local.some(x=>x.code===r.code||(r.rid&&x.rid===r.rid)))local.push(r)}
+  $("codeMsg").textContent=`${got.length} code${got.length===1?"":"s"} read`+(sv?`, ${sv} saved online`:", added to this view only");drawRes();if(SITE)setTimeout(()=>siteLoad().catch(()=>{}),1500)};
+
+$("bClear").onclick=()=>{const n=all().length;$("clearMsg").textContent="";if(!n){$("clearMsg").textContent="There are no answers to delete.";return}
+  $("clearTxt").textContent=`Delete the answers of ${n} member${n===1?"":"s"}? They will be gone for good.`;$("clearAsk").hidden=false};
+$("bClearNo").onclick=()=>{$("clearAsk").hidden=true};
+$("bClearYes").onclick=async()=>{$("clearAsk").hidden=true;let ok=0,bad=0;
+  if(SITE){await post({action:"clear",key:siteKey});local=[];await new Promise(r=>setTimeout(r,1500));await siteLoad().catch(()=>{});$("clearMsg").textContent="All answers deleted.";return}
+  if(db&&canEdit){for(const r of rows.slice()){try{await db.collection("ratings").doc(r._id).delete();ok++}catch(e){bad++}}}
+  ok+=local.length;local=[];if(!(db&&canEdit))rows=[];
+  $("clearMsg").textContent=bad?`${ok} deleted, ${bad} could not be deleted. Try again.`:`${ok} answer set${ok===1?"":"s"} deleted.`;drawRes()};
+
+$("docTabs").innerHTML=DOCS.map(d=>`<button data-d="${d.code}">${d.code}</button>`).join("")+`<button data-d="CMP">Compare documents</button>`;
+$("docTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{resDoc=b.dataset.d;resImg="ALL";drawRes()});
+
+function show(v){["vIntro","vRate","vRes"].forEach(x=>$(x).hidden=x!==v);$("wrap").classList.toggle("wide",v==="vRes");window.scrollTo(0,0)}
+function ownerInfo(){if(MODE!=="test")return;$("ownerN").textContent=`${rows.length} member${rows.length===1?"":"s"} saved answers here. Copy them and paste into the results page (Add answers).`}
+$("bExport").onclick=async()=>{const txt=rows.map(r=>encP(r.p||{})+"~"+String(r._id||"").replace(/[^A-Za-z0-9]/g,"").slice(-12)).join("\n");
+  if(!txt){$("ownerMsg").textContent="No answers yet.";return}
+  $("exportTxt").value=txt;$("exportTxt").hidden=false;
+  try{await navigator.clipboard.writeText(txt);$("ownerMsg").textContent=`${rows.length} answer set${rows.length===1?"":"s"} copied. Paste them into the results page.`}catch(e){$("ownerMsg").textContent="Copy was blocked. Select the text below and copy it."}};
+$("bWipe").onclick=()=>{if(!rows.length){$("ownerMsg").textContent="There are no answers to delete.";return}$("wipeTxt").textContent=`Delete the answers of ${rows.length} member${rows.length===1?"":"s"} from this sheet? Copy them first if you need them.`;$("wipeAsk").hidden=false};
+$("bWipeNo").onclick=()=>{$("wipeAsk").hidden=true};
+$("bWipeYes").onclick=async()=>{$("wipeAsk").hidden=true;let ok=0,bad=0;for(const r of rows.slice()){try{await db.collection("ratings").doc(r._id).delete();ok++}catch(e){bad++}}
+  $("ownerMsg").textContent=bad?`${ok} deleted, ${bad} could not be deleted.`:`${ok} deleted.`};
+const wantRes=()=>MODE==="results"||MODE==="siteres"||(MODE==="both"&&location.hash==="#results");
+function route(){document.title=wantRes()?"Results · How plans speak":"How plans speak";if(wantRes()){show("vRes");const allowed=(MODE==="both"||MODE==="results"||MODE==="siteres")&&(MODE==="siteres"?canEdit:(!db||canEdit));$("locked").hidden=allowed;$("desk").hidden=!allowed;if(allowed)drawRes()}
+  else if(!$("vRes").hidden){show("vIntro");renderDocs()}}
+if(MODE==="results"){$("addBox").open=true;$("addBox").parentNode.insertBefore($("addBox"),$("desk").children[4]||null)}
+window.addEventListener("hashchange",route);renderDocs();route();
+
+const SITE=MODE==="site"||MODE==="siteres";const API=(window.HPS_API||"").trim();
+let siteKey="";try{siteKey=localStorage.getItem("hps_key")||""}catch(e){}
+const post=body=>fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+async function siteLoad(){const res=await fetch(API+"?key="+encodeURIComponent(siteKey));const j=await res.json();if(!j||!j.ok)throw new Error("key");
+  rows=(j.rows||[]).map(x=>({...(x.data||{}),_id:String(x.id)})).filter(x=>x.p);lastUpdate=new Date();if(!$("vRes").hidden)drawRes()}
+async function siteOpen(){try{await siteLoad();canEdit=true;try{localStorage.setItem("hps_key",siteKey)}catch(e){}route();setInterval(()=>siteLoad().catch(()=>{}),15000)}
+  catch(e){canEdit=false;$("keyBox").hidden=false;$("keyMsg").textContent=siteKey?"That key didn't work, or the results service isn't reachable.":"";route()}}
+if(SITE){
+  try{me=localStorage.getItem("hps_id")}catch(e){}
+  if(!me){me="r"+Math.random().toString(36).slice(2,10);try{localStorage.setItem("hps_id",me)}catch(e){}}
+  db={collection:()=>({doc:id=>({set:async data=>{await post({id,data});if(MODE==="site"){try{localStorage.setItem("hps_place",JSON.stringify(place))}catch(e){}}},
+    delete:async()=>{await post({action:"delete",id,key:siteKey})},get:async()=>null})})};
+  try{const x=JSON.parse(localStorage.getItem("hps_place")||"null");if(x){Object.entries(x).forEach(([id,v])=>{if(ok3(v)&&IMGS.some(m=>m.id===id))place[id]=v});DOCS.forEach(d=>{if(imgsOf(d.code).some(m=>x[m.id]))saved[d.code]=true})}}catch(e){}
+  renderDocs();
+  if(MODE==="siteres"){$("bKey").onclick=()=>{siteKey=$("keyIn").value.trim();siteOpen()};siteOpen()}
+}
+let unsub=null;
+(async()=>{if(SITE)return;try{
+  db=await claude.use("db");const user=await claude.use("user");
+  if(user){me=await user.id();canEdit=!!(await user.isOwner())}
+  if(db&&me){try{const s=await db.collection("ratings").doc(me).get();const x=s&&(typeof s.data==="function"?s.data():s);
+    if(x&&x.p){Object.entries(x.p).forEach(([id,v])=>{if(!place[id]&&ok3(v)&&IMGS.some(m=>m.id===id))place[id]=v});
+      DOCS.forEach(d=>{if(imgsOf(d.code).some(m=>x.p[m.id]))saved[d.code]=true});renderDocs()}}catch(e){}}
+  if(db&&canEdit&&!unsub){const timer=setTimeout(()=>{},10000);
+    unsub=db.collection("ratings").onSnapshot(snap=>{clearTimeout(timer);rows=[];(snap.docs||snap).forEach(d=>{const x=typeof d.data==="function"?d.data():(d.data||d);if(x&&x.p)rows.push({...x,_id:d.id})});
+      lastUpdate=new Date();if(!$("vRes").hidden)drawRes();ownerInfo()},()=>clearTimeout(timer))}
+  renderDocs();if(wantRes())route();if(MODE==="test"&&canEdit)$("ownerBox").hidden=false;if(MODE==="both"&&canEdit)$("resLink").hidden=false;
+}catch(e){db=null}})();
+}
+</script>
+</body>
+</html>
